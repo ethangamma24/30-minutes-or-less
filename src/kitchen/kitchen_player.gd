@@ -4,7 +4,8 @@ extends CharacterBody3D
 
 const EYE := 1.68
 
-var yaw := 0.0
+## Starts turned towards the dough, clear of the ticket.
+var yaw := 0.5
 var pitch := -0.65
 var camera := Camera3D.new()
 

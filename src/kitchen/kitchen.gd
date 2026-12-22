@@ -88,9 +88,9 @@ func prompt() -> String:
 		return action + "   [E] Lift the pizza" if _aims_at_pizza() else action
 	if _aims_at_pizza():
 		return "[E] Lift the pizza"
+	if pizza == null:
+		return "Start with dough from the left bin, dropped on the round board"
 	match station:
-		&"board":
-			return "Start with dough from the left bin" if pizza == null else ""
 		&"oven":
 			return "Bring a pizza here to bake it"
 		&"hatch":
