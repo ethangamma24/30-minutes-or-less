@@ -1,0 +1,15 @@
+# Godot editor and import cache
+.godot/
+
+# Exported builds
+/build/
+/builds/
+/export/
+*.pck
+*.apk
+*.x86_64
+*.exe
+
+# Local output
+*.log
+.DS_Store
