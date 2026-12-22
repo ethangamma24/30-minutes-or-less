@@ -41,6 +41,7 @@ func _run() -> void:
 	await _check_restart_and_pause()
 	await _check_lift_with_full_hand()
 	await _check_put_down_on_toppings()
+	await _check_dough_on_toppings()
 	await _check_crash_at_the_door()
 	await _check_crash()
 	await _check_quit()
@@ -180,13 +181,7 @@ func _check_put_down_on_toppings() -> void:
 	await _player.look(KitchenRoom.BOARD)
 	await _player.add_ingredient(Ingredients.DOUGH, 1, 0.0)
 	var kitchen := _main.kitchen
-	await _player.look(KitchenRoom.bin_position(Ingredients.BINS.find(Ingredients.OLIVE)))
-	_player.press(&"grab")
-	while kitchen.hand.pieces.size() < 8:
-		await _player.ticks(1)
-	_player.release(&"grab")
-	await _player.look(KitchenRoom.BOARD)
-	await _player.seconds(0.6)
+	await _hold_olives_over_board()
 	await _player.tap(&"use")
 	await _player.seconds(1.5)
 	_check(kitchen.counts().is_empty(), "olives dropped on the bare board are not on the pizza")
@@ -194,15 +189,46 @@ func _check_put_down_on_toppings() -> void:
 	await _player.tap(&"use")
 	await _player.seconds(2.0)
 	_check(kitchen.pizza_place == Kitchen.PizzaPlace.BOARD, "the pizza is put back down on them")
-	var counted: int = kitchen.counts().get(Ingredients.OLIVE, 0)
+	await _check_olives_show()
+
+
+## The same goes for toppings that were on the board before the dough.
+func _check_dough_on_toppings() -> void:
+	_main.start_run(ORDER)
+	await _player.seconds(2.0)
+	await _hold_olives_over_board()
+	await _player.tap(&"drop_all")
+	await _player.seconds(1.5)
+	await _player.add_ingredient(Ingredients.DOUGH, 1, 0.0)
+	await _player.seconds(2.0)
+	_check(_main.kitchen.pizza_place == Kitchen.PizzaPlace.BOARD, "dough dropped on olives becomes a pizza")
+	await _check_olives_show()
+
+
+func _hold_olives_over_board() -> void:
+	await _player.look(KitchenRoom.bin_position(Ingredients.BINS.find(Ingredients.OLIVE)))
+	_player.press(&"grab")
+	while _main.kitchen.hand.pieces.size() < 8:
+		await _player.ticks(1)
+	_player.release(&"grab")
+	await _player.look(KitchenRoom.BOARD)
+	await _player.seconds(0.6)
+
+
+## Lifts the pizza. Every olive counted on it must be above the dough, before
+## and after.
+func _check_olives_show() -> void:
+	var kitchen := _main.kitchen
+	var resting := kitchen.pizza.snapshot(kitchen.loose)
 	await _player.look(KitchenRoom.BOARD)
 	await _player.tap(&"use")
 	var lifted := kitchen.pizza.snapshot([])
+	var counted := resting.count(Ingredients.OLIVE)
 	_check(counted > 0 and lifted.count(Ingredients.OLIVE) == counted, "the olives counted are the ones lifted")
 	var lowest := INF
-	for piece in lifted.pieces:
+	for piece in resting.pieces + lifted.pieces:
 		lowest = minf(lowest, piece.offset.y * PizzaState.RADIUS)
-	_check(lowest > PizzaModel.DOUGH_TOP, "every lifted olive shows above the dough: %.0f mm" % (lowest * 1000.0))
+	_check(lowest > PizzaModel.DOUGH_TOP, "every olive counted shows above the dough: %.0f mm" % (lowest * 1000.0))
 
 
 func _drive_with_test_pizza() -> bool:

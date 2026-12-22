@@ -269,6 +269,7 @@ func _on_piece_landed(piece: PieceBody, on: Node) -> void:
 func _spread_dough() -> void:
 	if pizza != null:
 		return
+	_clear_board()
 	pizza = PizzaBody.new()
 	pizza.position = KitchenRoom.BOARD
 	pizza.set_solid(true)
