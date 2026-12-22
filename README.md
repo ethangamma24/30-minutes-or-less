@@ -15,10 +15,7 @@ in the editor and press F5, or:
 ```sh
 godot --headless --import --path .   # first time only
 godot --path .
-godot --path . -- --order=4821       # start with a particular order
 ```
-
-An order number always gives the same order and address.
 
 ## Controls
 
@@ -29,13 +26,13 @@ An order number always gives the same order and address.
 | Drop everything | Right mouse |
 | Lift the pizza, use the oven, box or trash | E |
 
-| Driving | Keyboard | Gamepad |
-| --- | --- | --- |
-| Steer | A / D or arrows | Left stick |
-| Accelerate, brake and reverse | W / S or arrows | Right / left trigger |
-| Handbrake | Space | A |
+| Driving | |
+| --- | --- |
+| Steer | A / D or arrows |
+| Accelerate, brake and reverse | W / S or arrows |
+| Handbrake | Space |
 
-Esc or Start pauses, with restart and quit. Pull up slowly inside the yellow ring
+Esc pauses, with restart and quit. Pull up slowly inside the yellow ring
 to deliver.
 
 ## Tune it

@@ -1,14 +1,31 @@
 class_name Autoplayer
 extends Node
 ## Plays the game by pressing the same actions a person would. Looking around in
-## the kitchen is set directly, since automated runs must not touch the mouse.
+## the kitchen is set directly. The real mouse is neither captured nor listened to.
 
 const DRIVE_TIMEOUT := 120.0
 const CRUISE := 13.0
+## Marks the mouse movement made here, to tell it from the real mouse.
+const MOUSE_DEVICE := 77
 
 var main: Main
 ## When set, each stage is saved here as a PNG. Needs a real window.
 var shots_dir := ""
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.device != MOUSE_DEVICE:
+		get_viewport().set_input_as_handled()
+
+
+## Moves the mouse by `relative` pixels while the pointer is at `at`.
+func move_mouse(at: Vector2, relative: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.device = MOUSE_DEVICE
+	event.position = at
+	event.global_position = at
+	event.relative = relative
+	get_viewport().push_input(event, true)
 
 
 func press(action: StringName, strength := 1.0) -> void:

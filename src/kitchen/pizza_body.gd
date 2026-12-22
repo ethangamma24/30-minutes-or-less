@@ -34,10 +34,21 @@ func _init() -> void:
 		add_child(rim)
 
 
-## True if something at this position counts as being on the pizza.
+## True if this position is on the pizza or in the air just above it.
 func covers(world_position: Vector3) -> bool:
 	var local := to_local(world_position)
 	return Vector2(local.x, local.z).length() <= PizzaState.RADIUS and local.y > -0.02 and local.y < 0.3
+
+
+## The `loose` pieces lying on the pizza: touching it, or heaped on ones that do.
+func resting(loose: Array[PieceBody]) -> Array[PieceBody]:
+	var found := loose.filter(func(piece: PieceBody) -> bool: return self in piece.get_colliding_bodies())
+	for piece: PieceBody in found:
+		for body in piece.get_colliding_bodies():
+			var other := body as PieceBody
+			if other and other in loose and other not in found:
+				found.append(other)
+	return found.filter(func(piece: PieceBody) -> bool: return not piece.held and covers(piece.global_position))
 
 
 func add_sauce(world_position: Vector3) -> void:
@@ -63,16 +74,15 @@ func bake_for(delta: float, tuning: Tuning) -> void:
 	model.set_bake(bake, tuning)
 
 
-## The pizza as data, counting `loose` pieces that happen to be lying on it.
+## The pizza as data, counting the `loose` pieces lying on it.
 func snapshot(loose: Array[PieceBody]) -> PizzaState:
 	var state := PizzaState.new()
 	state.bake = BakeState.new(bake.seconds)
 	for bit in model.bits:
 		_record(state, bit.ingredient, bit.pose)
 	var inverse := global_transform.affine_inverse()
-	for piece in loose:
-		if not piece.held and covers(piece.global_position):
-			_record(state, piece.ingredient, inverse * piece.global_transform)
+	for piece in resting(loose):
+		_record(state, piece.ingredient, inverse * piece.global_transform)
 	return state
 
 

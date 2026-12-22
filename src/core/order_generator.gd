@@ -1,7 +1,7 @@
 class_name OrderGenerator
 extends RefCounted
 ## Turns an order number into an order. The same number always gives the same
-## order, so a run can be replayed with `-- --order=1234`.
+## order.
 
 const FIRST_NUMBER := 1000
 const LAST_NUMBER := 9999

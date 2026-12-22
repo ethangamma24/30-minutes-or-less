@@ -12,9 +12,9 @@ const _CONTROLS: Array[Array] = [
 	["Drop everything", "Right mouse"],
 	["Lift, bake, box or bin the pizza", "E"],
 	["On the road", ""],
-	["Drive", "WASD / arrows, or left stick + triggers"],
-	["Handbrake", "Space, or gamepad A"],
-	["Pause, restart, quit", "Esc, or gamepad Start"],
+	["Drive", "WASD or arrows"],
+	["Handbrake", "Space"],
+	["Pause, restart, quit", "Esc"],
 ]
 
 

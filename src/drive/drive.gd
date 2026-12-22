@@ -9,6 +9,8 @@ signal topping_lost(ingredient: StringName)
 var car := DeliveryCar.new()
 var cargo: PizzaCargo
 var house: TownPlan.House
+## At the door. Delivery follows once the car and the toppings are still.
+var arrived := false
 
 var _tuning: Tuning
 var _run: DeliveryRun
@@ -36,7 +38,7 @@ func _ready() -> void:
 	car.position = Vector3(_plan.start.x, 0.05, _plan.start.y)
 	add_child(car)
 	car.crashed.connect(_on_car_crashed)
-	car.jolted.connect(func(change: Vector2) -> void: cargo.jolt(change))
+	car.jolted.connect(_on_car_jolted)
 
 	var stop := Vector3(house.stop.x, 0.0, house.stop.y)
 	add_child(_camera)
@@ -58,12 +60,21 @@ func is_in_zone() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if _finished:
+		return
 	cargo.step(car.local_acceleration, delta)
-	if not _finished and is_in_zone() and car.speed() <= _tuning.delivery_max_speed:
-		_finished = true
+	if not arrived and is_in_zone() and car.speed() <= _tuning.delivery_max_speed:
+		arrived = true
 		car.controls_enabled = false
 		_arrow.visible = false
+	if arrived and car.speed() < 0.1 and cargo.is_settled():
+		_finished = true
 		delivered.emit()
+
+
+func _on_car_jolted(change: Vector2) -> void:
+	if not _finished:
+		cargo.jolt(change)
 
 
 func _on_car_crashed(label: String, impact: float) -> void:

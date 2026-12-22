@@ -185,10 +185,9 @@ func _use() -> void:
 
 func _lift_pizza() -> void:
 	hand.drop_all()
-	for piece in loose.duplicate():
-		if pizza.covers(piece.global_position):
-			loose.erase(piece)
-			pizza.stick(piece)
+	for piece in pizza.resting(loose):
+		loose.erase(piece)
+		pizza.stick(piece)
 	pizza.set_solid(false)
 	pizza.model.set_bake(pizza.bake, _tuning)
 	pizza_place = PizzaPlace.CARRIED
@@ -245,7 +244,7 @@ func _on_piece_landed(piece: PieceBody, on: Node) -> void:
 			else:
 				_splatter(piece.global_position, on)
 		Ingredients.CHEESE:
-			if over_pizza:
+			if over_pizza and piece in pizza.resting(loose):
 				loose.erase(piece)
 				pizza.stick(piece)
 

@@ -22,7 +22,6 @@ var hud: Hud
 var pause_menu: PauseMenu
 var plan := TownPlan.new()
 
-var _requested_order := _read_requested_order()
 var _ring_left := 0.0
 var _refresh_left := 0.0
 var _leaving := false
@@ -53,12 +52,8 @@ func show_title() -> void:
 	stage_changed.emit(stage)
 
 
-## Starts a fresh run. Leave `number` out for a random order. The first order can
-## be picked on the command line: `godot -- --order=1234`.
+## Starts a fresh run. Leave `number` out for a random order.
 func start_run(number := -1) -> void:
-	if number < 0:
-		number = _requested_order
-		_requested_order = -1
 	if number < 0:
 		number = OrderGenerator.random_number()
 	_clear()
@@ -127,7 +122,7 @@ func _physics_process(delta: float) -> void:
 			return
 		hud.show_ticket(run.order)
 		hud.toast("%s wants a pizza. Clock is running!" % run.order.customer)
-	if not _leaving:
+	if not _leaving and not (stage == Stage.DRIVE and drive.arrived):
 		run.elapsed += delta
 	_refresh_hud(delta)
 
@@ -186,7 +181,6 @@ func _on_delivered() -> void:
 	var screen := ScoreScreen.new()
 	screen.setup(run, card, tuning)
 	screen.restart_pressed.connect(restart)
-	screen.replay_pressed.connect(func() -> void: start_run(run.order.number))
 	screen.quit_pressed.connect(quit)
 	add_child(screen)
 	_set_mouse_captured(false)
@@ -207,10 +201,3 @@ func _clear() -> void:
 func _set_mouse_captured(captured: bool) -> void:
 	if capture_mouse:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
-
-
-static func _read_requested_order() -> int:
-	for argument in OS.get_cmdline_user_args():
-		if argument.begins_with("--order="):
-			return int(argument.trim_prefix("--order="))
-	return -1

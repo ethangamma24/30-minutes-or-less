@@ -3,7 +3,6 @@ extends CanvasLayer
 ## The receipt: every bonus and deduction, and the pizza as it arrived.
 
 signal restart_pressed
-signal replay_pressed
 signal quit_pressed
 
 const FOCUS_DELAY := 1.0
@@ -98,17 +97,13 @@ func _build_side(run: DeliveryRun, card: ScoreCard, tuning: Tuning) -> Control:
 	column.add_child(UiStyle.overlay_label("What arrived. " + note, 16))
 	var again := UiStyle.button("New order", func() -> void: restart_pressed.emit(), true)
 	column.add_child(again)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.add_child(UiStyle.button("Same order again", func() -> void: replay_pressed.emit()))
-	row.add_child(UiStyle.button("Quit", func() -> void: quit_pressed.emit()))
-	column.add_child(row)
+	column.add_child(UiStyle.button("Quit", func() -> void: quit_pressed.emit()))
 	_focus_later(again)
 	return column
 
 
-## Space and gamepad A are also the handbrake, so wait before they can press a
-## button. Otherwise braking hard at the door would skip the receipt.
+## Space is also the handbrake, so wait before it can press a button. Otherwise
+## braking hard at the door would skip the receipt.
 func _focus_later(button: Button) -> void:
 	await get_tree().create_timer(FOCUS_DELAY).timeout
 	button.grab_focus()

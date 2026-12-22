@@ -3,12 +3,13 @@ extends CanvasLayer
 ## Everything on screen while playing.
 
 const KITCHEN_CONTROLS := "WASD move    Mouse look    LMB grab / drop (hold for more)    RMB drop all    E use    Esc pause"
-const DRIVE_CONTROLS := "WASD or stick + triggers drive    Space / A handbrake    S / LT reverse    Esc / Start pause"
+const DRIVE_CONTROLS := "WASD drive    Space handbrake    S reverse    Esc pause"
 const TOAST_SECONDS := 2.2
 
 var ticket: OrderTicket
 
 var _root := Control.new()
+var _clock_panel := PanelContainer.new()
 var _clock := UiStyle.overlay_label("", 40)
 var _clock_note := UiStyle.overlay_label("", 16)
 var _prompt := UiStyle.overlay_label("", 20)
@@ -26,14 +27,20 @@ func _ready() -> void:
 	layer = 1
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	add_child(_root)
 
 	var top := VBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", -4)
 	for item: Control in [_clock, _clock_note, _distance]:
 		top.add_child(item)
-	_root.add_child(top)
-	UiStyle.pin(top, Control.PRESET_CENTER_TOP, Vector2i(0, 8))
+	_clock_panel.visible = false
+	_clock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(Palette.INK, 0.85), 10, 6))
+	_clock_panel.add_child(top)
+	_root.add_child(_clock_panel)
+	UiStyle.pin(_clock_panel, Control.PRESET_CENTER_TOP, Vector2i(0, 8))
 
 	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_root.add_child(_toasts)
@@ -105,6 +112,7 @@ func enter_drive(run: DeliveryRun, tuning: Tuning) -> void:
 
 
 func show_clock(run: DeliveryRun, tuning: Tuning) -> void:
+	_clock_panel.visible = true
 	var left := run.minutes_left(tuning)
 	var total := int(absf(left) * 60.0)
 	var digits := "%02d:%02d" % [total / 60, total % 60]

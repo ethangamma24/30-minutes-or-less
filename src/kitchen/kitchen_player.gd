@@ -58,7 +58,7 @@ func look_towards(point: Vector3) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
-	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if motion:
 		yaw = wrapf(yaw - motion.relative.x * _tuning.mouse_sensitivity, -PI, PI)
 		pitch = clampf(pitch - motion.relative.y * _tuning.mouse_sensitivity, -1.45, 1.3)
 

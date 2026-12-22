@@ -34,10 +34,10 @@ func _ready() -> void:
 	collider.shape = PieceArt.shape(ingredient)
 	add_child(collider)
 
+	contact_monitor = true
+	max_contacts_reported = 16
 	# Dough, sauce and cheese change when they touch something.
 	if ingredient == Ingredients.DOUGH or Ingredients.sticks(ingredient):
-		contact_monitor = true
-		max_contacts_reported = 4
 		body_entered.connect(func(on: Node) -> void: landed.emit(self, on))
 	if not held:
 		_set_solid(true)

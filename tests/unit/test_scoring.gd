@@ -13,16 +13,23 @@ func test_perfect_run_has_no_deductions() -> void:
 	equal(card.stars, 5, "stars")
 
 
-func test_total_is_the_sum_of_the_lines() -> void:
-	var run := _perfect_run()
-	run.add_crash("a wall", 9.0)
-	run.pizza.pieces.resize(6)
-	run.pizza.bake.seconds = 2.0
+## Worked out by hand from the scoring rules and default weights.
+func test_total_of_a_messy_run() -> void:
+	var run := _perfect_run() # Delivered 400, half the time left 600 / 2 = 300.
+	_remove(run.pizza, Ingredients.OLIVE, 4) # Missing: -150.
+	_spread(run.pizza, Ingredients.PINEAPPLE, 2) # Not ordered: 2 x -30 = -60.
+	# Skimpy: 13 of 16 pieces, 3/16 of 150 = -28.
+	# Bad ratio: shares 4,6,3 of 13 against 4,6,6 of 16 are 0.1442 apart.
+	# Less the forgiven 0.08, that is 0.1529 of the way to 0.5, of 250 = -38.
+	_remove(run.pizza, Ingredients.PEPPERONI, 3)
+	for piece in run.pizza.pieces:
+		piece.offset = Vector3(0.475, 0.0, 0.0) # Lopsided: halfway from 0.2 to 0.75, -60.
+	run.pizza.bake.seconds = 2.0 # Raw: -250.
+	run.add_crash("a wall", 10.0) # 10 x 6 = -60.
+	run.add_crash("a cone", 0.5) # The least a crash costs, -15.
 	var card := Scoring.evaluate(run, _tuning)
-	var sum := 0
-	for line in card.lines:
-		sum += line.points
-	equal(card.total(), sum, "total")
+	equal(card.total(), 39, "total")
+	equal(card.stars, 1, "stars")
 
 
 func test_faster_is_better_and_late_costs() -> void:
