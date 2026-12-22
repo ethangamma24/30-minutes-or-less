@@ -25,6 +25,8 @@ func is_full() -> bool:
 
 
 func take(piece: PieceBody) -> void:
+	if piece.is_queued_for_deletion():
+		return
 	piece.pick_up()
 	pieces.append(piece)
 

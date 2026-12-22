@@ -42,6 +42,8 @@ func _run() -> void:
 	await _check_lift_with_full_hand()
 	await _check_put_down_on_toppings()
 	await _check_dough_on_toppings()
+	await _check_click_as_piece_lands()
+	_check_slid_toppings_show()
 	await _check_crash_at_the_door()
 	await _check_crash()
 	await _check_quit()
@@ -229,6 +231,91 @@ func _check_olives_show() -> void:
 	for piece in resting.pieces + lifted.pieces:
 		lowest = minf(lowest, piece.offset.y * PizzaState.RADIUS)
 	_check(lowest > PizzaModel.DOUGH_TOP, "every olive counted shows above the dough: %.0f mm" % (lowest * 1000.0))
+
+
+## Dough, sauce and cheese turn into part of the pizza when they land. A click at
+## that very moment must not leave the hand holding what is gone.
+func _check_click_as_piece_lands() -> void:
+	_main.start_run(ORDER)
+	await _player.seconds(2.0)
+	var kitchen := _main.kitchen
+	for id: StringName in [Ingredients.DOUGH, Ingredients.SAUCE, Ingredients.CHEESE]:
+		await _player.look(KitchenRoom.bin_position(Ingredients.BINS.find(id)))
+		await _player.tap(&"grab")
+		await _player.look(KitchenRoom.BOARD)
+		await _player.seconds(0.6)
+		if not _check(kitchen.hand.pieces.size() == 1, "one %s is held" % id):
+			return
+		var piece := kitchen.hand.pieces[0]
+		var landings: Array[int] = []
+		piece.landed.connect(func(landing: PieceBody, _on: Node) -> void:
+			if kitchen.player.aim_piece == landing:
+				landings.append(Engine.get_physics_frames()), CONNECT_ONE_SHOT)
+		await _player.tap(&"grab")
+		var tick := 1.0 / Engine.physics_ticks_per_second
+		for i in 120:
+			if piece.test_move(piece.global_transform, piece.linear_velocity * tick):
+				break
+			kitchen.player.look_towards(piece.global_position)
+			await _player.ticks(1)
+		# The game sees a press one tick after it is made.
+		var clicked := Engine.get_physics_frames() + 1
+		Input.action_press(&"grab")
+		await _player.ticks(3)
+		Input.action_release(&"grab")
+		_check(landings == [clicked], "the click hits the %s as it lands" % id)
+		_check(kitchen.hand.is_empty(), "the landed %s is not picked up" % id)
+		await _player.seconds(0.5)
+
+
+## Wherever a crash leaves a topping on the pizza, its middle must be above the
+## dough, sauce or crust drawn there.
+func _check_slid_toppings_show() -> void:
+	var body := PizzaBody.new()
+	root.add_child(body)
+	for i in 10:
+		body.add_sauce(Vector3(0.05 + 0.02 * i, 0.0, 0.0).rotated(Vector3.UP, i * 2.4))
+	var surfaces: Array[MeshInstance3D] = [body.model._dough]
+	for bit in body.model.bits:
+		surfaces.append(bit.node)
+	var slid := 0
+	var on_crust := 0
+	var hidden := 0
+	for trial in 40:
+		var pizza := body.snapshot([])
+		pizza.bake.seconds = 10.0
+		var starts: Dictionary[PizzaPiece, Vector2] = {}
+		for i in 18:
+			var id := Ingredients.TOPPINGS[i % Ingredients.TOPPINGS.size()]
+			var piece := pizza.add(id, Vector3(0.3 + 0.03 * i, 0.07, 0.0).rotated(Vector3.UP, i * 2.4))
+			starts[piece] = piece.flat()
+		var cargo := PizzaCargo.new(pizza, _main.tuning, trial)
+		cargo.jolt(Vector2(7.0, 0.0).rotated(trial))
+		for i in 240:
+			cargo.step(Vector2.ZERO, 1.0 / 60.0)
+		for piece in starts:
+			if not piece.on_pizza or piece.flat() == starts[piece]:
+				continue
+			slid += 1
+			var at := PizzaModel.piece_pose(piece).origin
+			var top := _drawn_height(surfaces, at)
+			on_crust += int(top > 0.03)
+			hidden += int(at.y <= top)
+	body.queue_free()
+	_check(slid > 100 and on_crust > 10, "%d toppings slid, %d of them onto the crust" % [slid, on_crust])
+	_check(hidden == 0, "every topping that slid still shows: %d hidden" % hidden)
+
+
+## The top of the drawn `surfaces` straight below or above `at`.
+func _drawn_height(surfaces: Array[MeshInstance3D], at: Vector3) -> float:
+	var top := -INF
+	for surface in surfaces:
+		var inverse := surface.transform.affine_inverse()
+		var hit := surface.mesh.generate_triangle_mesh().intersect_ray(
+			inverse * Vector3(at.x, 1.0, at.z), inverse.basis * Vector3.DOWN)
+		if not hit.is_empty():
+			top = maxf(top, (surface.transform * (hit.position as Vector3)).y)
+	return top
 
 
 func _drive_with_test_pizza() -> bool:

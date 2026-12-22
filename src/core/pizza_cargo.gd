@@ -13,7 +13,8 @@ const CRUST_FROM := 0.86
 const CRUST_GRIP := 1.7
 const SLIDE_FRICTION := 0.9
 const GRAVITY := 14.0
-const PIZZA_LEVEL := 0.03
+const PIZZA_LEVEL := 0.07
+const CRUST_LEVEL := 0.1
 const BOX_LEVEL := -0.055
 
 var pizza: PizzaState
@@ -85,7 +86,8 @@ func _step_piece(i: int, push: Vector2, delta: float) -> void:
 		piece_lost.emit(piece.ingredient)
 	elif piece.on_pizza:
 		# Once it moves it is no longer sitting on whatever was under it.
-		_rest[i] = minf(_rest[i], PIZZA_LEVEL + 0.002 * (i % 12))
+		var level := CRUST_LEVEL if at.length() > CRUST_FROM else PIZZA_LEVEL
+		_rest[i] = level + 0.002 * (i % 12)
 
 	if absf(at.x) > BOX_HALF:
 		at.x = signf(at.x) * BOX_HALF
