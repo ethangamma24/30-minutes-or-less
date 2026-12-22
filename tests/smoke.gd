@@ -1,6 +1,7 @@
 extends SceneTree
-## Plays one whole delivery without a person, then checks restart, pause and
-## quit. Prints "SMOKE OK" and exits 0 only if every step worked.
+## Plays one whole delivery without a person, then checks restart, pause, quit
+## and a few awkward moments in the kitchen and on the road. Prints "SMOKE OK"
+## and exits 0 only if every step worked.
 ##
 ##   godot --headless --fixed-fps 60 --path . --script tests/smoke.gd
 ##   godot --path . --script tests/smoke.gd -- --shots=/some/folder

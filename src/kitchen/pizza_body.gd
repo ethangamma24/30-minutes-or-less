@@ -1,7 +1,8 @@
 class_name PizzaBody
 extends AnimatableBody3D
 ## The pizza while it is in the kitchen. Loose toppings rest on it by physics;
-## sauce and cheese stick at once, and everything sticks when it is lifted.
+## sauce and cheese stick at once, and whatever rests on it sticks when it is
+## lifted.
 
 const RIM_SEGMENTS := 18
 

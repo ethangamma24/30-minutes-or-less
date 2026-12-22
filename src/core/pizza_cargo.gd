@@ -13,6 +13,8 @@ const CRUST_FROM := 0.86
 const CRUST_GRIP := 1.7
 const SLIDE_FRICTION := 0.9
 const GRAVITY := 14.0
+## Resting heights of slid pieces, in pizza radii. The first two must clear the
+## sauce and the crust as drawn, or toppings that still count are hidden.
 const PIZZA_LEVEL := 0.07
 const CRUST_LEVEL := 0.1
 const BOX_LEVEL := -0.055
