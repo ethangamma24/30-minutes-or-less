@@ -26,6 +26,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		root.size = Vector2i(1280, 720) # A headless window starts out square.
 	await _player.seconds(0.4)
 	await _player.shot("01_title")
 	await _player.tap(&"ui_accept")
@@ -49,6 +51,7 @@ func _check_kitchen() -> void:
 	_check(_main.hud.ticket != null, "the ticket is up")
 	_check(_main.run.elapsed > 0.0, "the clock runs once the order is in")
 	_check_mouse_look()
+	await _check_bin_signs()
 	await _player.make_pizza((_main.tuning.perfect_from + _main.tuning.perfect_until) * 0.5)
 	await _player.seconds(1.0)
 
@@ -68,6 +71,29 @@ func _check_mouse_look() -> void:
 		_player.move_mouse(places[place], Vector2(60.0, -40.0))
 		_check(player.yaw < yaw and player.pitch > pitch, "the mouse looks right and up over %s" % place)
 	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the real mouse is left alone")
+
+
+## From the starting spot, looking at the board, every bin's sign is below the
+## clock and not behind the bins.
+func _check_bin_signs() -> void:
+	var player := _main.kitchen.player
+	await _player.look(KitchenRoom.BOARD)
+	await _player.shot("01b_signs")
+	var clock := _main.hud._clock_panel.get_global_rect()
+	var space := player.get_world_3d().direct_space_state
+	for id in Ingredients.BINS:
+		var title := Ingredients.label(id).to_upper()
+		var found := _main.kitchen.find_children("*", "Label3D", true, false).filter(
+			func(node: Label3D) -> bool: return node.text == title)
+		if not _check(found.size() == 1, "%s has a sign" % title):
+			continue
+		var plate: Label3D = found[0]
+		var bounds := plate.global_transform * plate.get_aabb()
+		var top := player.camera.unproject_position(bounds.end).y
+		_check(top > clock.end.y, "the %s sign is below the clock: %d px" % [title, top])
+		var bottom := bounds.get_center() - Vector3(0.0, bounds.size.y * 0.5, 0.0)
+		var sight := PhysicsRayQueryParameters3D.create(player.eye_position(), bottom, 1)
+		_check(space.intersect_ray(sight).is_empty(), "nothing hides the %s sign" % title)
 
 
 func _check_drive() -> void:
@@ -179,16 +205,19 @@ func _check_crash_at_the_door() -> void:
 	car.rotation.y = atan2(-ahead.x, -ahead.z)
 	car.linear_velocity = ahead * 14.0
 	var arrived_after := 0.0
+	var headline := ""
 	for i in 600:
 		await _player.ticks(1)
 		if _main.stage == Main.Stage.SCORE:
 			break
 		if _main.drive.arrived and arrived_after == 0.0:
 			arrived_after = _main.run.elapsed
+		headline = _main.hud._distance.text
 	if not _check(_main.stage == Main.Stage.SCORE, "a crash at the door still delivers"):
 		return
 	_check(_worst_impact() > 5.0, "the crash at the door is charged")
 	_check(_main.run.elapsed == arrived_after, "the clock stops on arrival")
+	_check(headline == "DELIVERED!", "the screen says so while the toppings settle")
 	_check(_main.run.pizza.lost_count() > 0, "the crash at the door throws toppings off")
 	await _player.seconds(2.0)
 	var shown := Scoring.evaluate(_main.run, _main.tuning).total()

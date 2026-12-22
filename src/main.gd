@@ -139,7 +139,9 @@ func _refresh_hud(delta: float) -> void:
 		if refresh:
 			hud.ticket.show_counts(kitchen.counts())
 	else:
-		hud.show_drive(drive.distance_left(), run.order.address, drive.car.speed(), drive.is_in_zone())
+		hud.show_drive(
+			drive.distance_left(), run.order.address, drive.car.speed(), drive.is_in_zone(), drive.arrived
+		)
 		if refresh:
 			hud.ticket.show_counts(run.pizza.counts())
 

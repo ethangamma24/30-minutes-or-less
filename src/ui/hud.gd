@@ -136,8 +136,13 @@ func show_bake(bake: BakeState) -> void:
 		_gauge.show_bake(bake)
 
 
-func show_drive(distance: float, address: String, speed: float, in_zone: bool) -> void:
-	_distance.text = "STOP HERE!" if in_zone else "%s   %d m" % [address, roundi(distance)]
+func show_drive(distance: float, address: String, speed: float, in_zone: bool, arrived: bool) -> void:
+	if arrived:
+		_distance.text = "DELIVERED!"
+	elif in_zone:
+		_distance.text = "STOP HERE!"
+	else:
+		_distance.text = "%s   %d m" % [address, roundi(distance)]
 	_speed.text = "%d km/h" % roundi(speed * 3.6)
 
 

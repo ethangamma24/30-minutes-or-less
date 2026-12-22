@@ -9,6 +9,8 @@ const OVEN_SLOT := Vector3(2.92, 1.03, -0.3)
 const HATCH_SLOT := Vector3(-2.95, 0.985, -0.3)
 const START := Vector3(0.0, 0.0, -1.1)
 const BIN_PITCH := 0.47
+## Clears the bins from below and the clock from above, seen from the start.
+const BIN_SIGN_HEIGHT := 1.31
 
 var _fire: OmniLight3D
 var _time := 0.0
@@ -87,8 +89,8 @@ func _build_bins() -> void:
 		for side: float in [-1.0, 1.0]:
 			batch.box(where * MeshBatch.at(side * 0.205, 0, 0), Vector3(0.02, 0.17, 0.42), Palette.STEEL)
 			batch.box(where * MeshBatch.at(0, 0, side * 0.2), Vector3(0.43, 0.17, 0.02), Palette.STEEL)
-		batch.box(MeshBatch.at(where.origin.x, 1.53, -3.17), Vector3(0.43, 0.2, 0.03), color)
-		batch.box(MeshBatch.at(where.origin.x, 1.53, -3.18), Vector3(0.46, 0.23, 0.03), Palette.WOOD_DARK)
+		batch.box(MeshBatch.at(where.origin.x, BIN_SIGN_HEIGHT, -3.17), Vector3(0.43, 0.2, 0.03), color)
+		batch.box(MeshBatch.at(where.origin.x, BIN_SIGN_HEIGHT, -3.18), Vector3(0.46, 0.23, 0.03), Palette.WOOD_DARK)
 		if id == Ingredients.SAUCE:
 			batch.box(where * MeshBatch.at(0, 0.02, 0), Vector3(0.39, 0.08, 0.38), color)
 		add_child(batch.instance())
@@ -103,7 +105,7 @@ func _build_bins() -> void:
 		text.outline_size = 10
 		text.modulate = Color.WHITE
 		text.outline_modulate = Palette.INK
-		text.position = Vector3(where.origin.x, 1.53, -3.15)
+		text.position = Vector3(where.origin.x, BIN_SIGN_HEIGHT, -3.15)
 		add_child(text)
 
 		var body := _solid(Vector3.ZERO, Vector3(0.45, 0.24, 0.44), StringName("bin:" + id))

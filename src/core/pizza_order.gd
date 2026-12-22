@@ -13,10 +13,3 @@ var amounts: Dictionary[StringName, int] = {}
 
 func wanted(id: StringName) -> int:
 	return amounts.get(id, 0)
-
-
-func total_pieces() -> int:
-	var total := 0
-	for id in amounts:
-		total += amounts[id]
-	return total
