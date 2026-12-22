@@ -40,6 +40,7 @@ func _run() -> void:
 	await _check_score()
 	await _check_restart_and_pause()
 	await _check_lift_with_full_hand()
+	await _check_put_down_on_toppings()
 	await _check_crash_at_the_door()
 	await _check_crash()
 	await _check_quit()
@@ -169,6 +170,39 @@ func _check_lift_with_full_hand() -> void:
 	_check(lifted.count(Ingredients.PEPPERONI) == 3, "only the toppings at rest are lifted with it")
 	for piece in lifted.pieces:
 		_check(piece.offset.y * PizzaState.RADIUS < 0.1, "a lifted topping lies on the pizza")
+
+
+## A pizza put down on loose toppings picks them up on top. None may count while
+## hidden inside the dough.
+func _check_put_down_on_toppings() -> void:
+	_main.start_run(ORDER)
+	await _player.seconds(2.0)
+	await _player.look(KitchenRoom.BOARD)
+	await _player.add_ingredient(Ingredients.DOUGH, 1, 0.0)
+	var kitchen := _main.kitchen
+	await _player.look(KitchenRoom.bin_position(Ingredients.BINS.find(Ingredients.OLIVE)))
+	_player.press(&"grab")
+	while kitchen.hand.pieces.size() < 8:
+		await _player.ticks(1)
+	_player.release(&"grab")
+	await _player.look(KitchenRoom.BOARD)
+	await _player.seconds(0.6)
+	await _player.tap(&"use")
+	await _player.seconds(1.5)
+	_check(kitchen.counts().is_empty(), "olives dropped on the bare board are not on the pizza")
+	await _player.look(Vector3(0.6, KitchenRoom.COUNTER_TOP, KitchenRoom.BOARD.z))
+	await _player.tap(&"use")
+	await _player.seconds(2.0)
+	_check(kitchen.pizza_place == Kitchen.PizzaPlace.BOARD, "the pizza is put back down on them")
+	var counted: int = kitchen.counts().get(Ingredients.OLIVE, 0)
+	await _player.look(KitchenRoom.BOARD)
+	await _player.tap(&"use")
+	var lifted := kitchen.pizza.snapshot([])
+	_check(counted > 0 and lifted.count(Ingredients.OLIVE) == counted, "the olives counted are the ones lifted")
+	var lowest := INF
+	for piece in lifted.pieces:
+		lowest = minf(lowest, piece.offset.y * PizzaState.RADIUS)
+	_check(lowest > PizzaModel.DOUGH_TOP, "every lifted olive shows above the dough: %.0f mm" % (lowest * 1000.0))
 
 
 func _drive_with_test_pizza() -> bool:

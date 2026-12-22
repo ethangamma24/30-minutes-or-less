@@ -10,6 +10,10 @@ enum PizzaPlace { NONE, BOARD, CARRIED, OVEN }
 
 const MAX_LOOSE := 110
 const MAX_MESS := 24
+## From the middle of the widest topping to its furthest corner.
+const PIECE_REACH := 0.08
+## Enough to raise a piece from the counter to above the crust.
+const PUT_DOWN_LIFT := 0.07
 
 var player := KitchenPlayer.new()
 var hand := Hand.new()
@@ -194,9 +198,22 @@ func _lift_pizza() -> void:
 
 
 func _put_pizza(where: Vector3, place: PizzaPlace) -> void:
+	if place == PizzaPlace.BOARD:
+		_clear_board()
 	pizza.global_transform = Transform3D(Basis(), where)
 	pizza.set_solid(place == PizzaPlace.BOARD)
 	pizza_place = place
+
+
+## Lifts loose pieces where the pizza is about to go, so that they land on top
+## of it in plain sight instead of ending up inside the dough.
+func _clear_board() -> void:
+	for piece in loose:
+		var from_board := piece.global_position - KitchenRoom.BOARD
+		var under := Vector2(from_board.x, from_board.z).length() < PizzaState.RADIUS + PIECE_REACH
+		if under and piece.global_position.y > KitchenRoom.COUNTER_TOP:
+			piece.global_position.y += PUT_DOWN_LIFT
+			piece.sleeping = false
 
 
 func _box_pizza() -> void:
